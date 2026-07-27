@@ -29,4 +29,3 @@ cargo run
 - Add task status (e.g. Pending, Completed)
 - Support editing existing tasks
 - Implement serde
-```
