@@ -1,6 +1,4 @@
-use std::process::Command;
-
-use crate::{commands::{Commands, execute_command, user_input, welcome}, errors::Errors, task::{Task, Tasks}};
+use crate::{commands::{CommandOutcome, Commands, execute_command, user_input, welcome}, errors::{Errors, handle_error}, task::Tasks};
 
 mod task;
 mod commands;
@@ -10,25 +8,16 @@ fn main() -> Result<(), Errors>{
     let mut tasks = Tasks::new();
     welcome();
     loop {
-        let input = match user_input() {
-            Ok(input) => input,
-            Err(e) => {
-                println!("{e}");
-                continue;
-            }
-        };
-
-        let command = match Commands::try_from(input) {
-            Ok(command) => command,
-            Err(e) => {
-                println!("{e}");
-                continue;
-            }
-        };
-
-        if let Err(e) = execute_command(command, &mut tasks) {
-            println!("{e}");
-            continue;
+        match command_cycle(&mut tasks) {
+            Ok(CommandOutcome::Continue) => {}
+            Ok(CommandOutcome::Quit) => break Ok(()),
+            Err(e) => handle_error(e),
         }
     }      
 }
+
+fn command_cycle(tasks: &mut Tasks) -> Result<CommandOutcome, Errors>{
+    let input = user_input()?;
+    let command = Commands::try_from(input)?;
+    execute_command(command, tasks)
+} 

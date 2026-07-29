@@ -1,7 +1,7 @@
 use colored::Colorize;
 use std::io;
 
-use crate::{errors::Errors::{self, CommandError, InputError}, task::{Tasks, new_task}};
+use crate::{commands::CommandOutcome::Continue, errors::{Errors::{self, CommandError, InputError}, helper}, task::{Tasks, new_task}};
 
 pub enum Commands {
     NewTask,
@@ -11,8 +11,14 @@ pub enum Commands {
     Quit,
 }
 
+pub enum CommandOutcome {
+    Continue,
+    Quit,
+}
+
 pub fn welcome() {
-    println!("Hello, welcome to your to do list. Write: {} for help","\"h\"".bold());
+    println!("Hello, welcome to your to do list.");
+    helper();
 }
 
 pub fn user_input() -> Result<String, Errors>{
@@ -33,7 +39,7 @@ impl TryFrom<&str> for Commands {
             "3"|"e"|"edit" => Ok(Commands::EditTask),
             "4"|"h"|"help" => Ok(Commands::Help),
             "5"|"q"|"quit" => Ok(Commands::Quit),
-            _ => Err(CommandError)
+            _ => Err(CommandError),
         }
     }
 }
@@ -46,18 +52,18 @@ impl TryFrom<String> for Commands {
     }
 }
 
-pub fn execute_command(command: Commands, tasks: &mut Tasks) -> Result<(), Errors>{
+pub fn execute_command(command: Commands, tasks: &mut Tasks) -> Result<CommandOutcome, Errors>{
     match command {
         Commands::NewTask => {
-            println!("Name your task. Must not be empty or longer than 50 characters");
+            println!("Name your task. Must not be empty or longer than 50 characters.");
             let input = user_input()?;
             tasks.add(new_task(&input)?);
             println!("Task \"{}\" created", &input);
-            Ok(())
+            Ok(Continue)
         }
         Commands::ListTasks => {
             tasks.list();
-            Ok(())
+            Ok(Continue)
         },
         Commands::EditTask => todo!(),
         Commands::Help => {
@@ -68,8 +74,25 @@ pub fn execute_command(command: Commands, tasks: &mut Tasks) -> Result<(), Error
             "\"h\"".bold(),
             "\"q\"".bold(),
             );
-            Ok(())
+            Ok(Continue)
         }
-        Commands::Quit => todo!(),
+        Commands::Quit => {
+            println!("Wish to quit? Y to quit, N to go back.");
+            let input = user_input()?;
+            match input.trim().to_lowercase().as_str() {
+                "y" => {
+                    println!("Thank you for using this To-Do List!");
+                    Ok(CommandOutcome::Quit)
+                },
+                "n" => {
+                    helper();
+                    Ok(CommandOutcome::Continue)
+                },
+                _ => {
+                    helper();
+                    Err(CommandError)
+                },
+            }
+        },
     }
 }
